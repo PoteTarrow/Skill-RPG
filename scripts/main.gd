@@ -13,6 +13,12 @@ const SPAWN_INTERVAL := 2.0
 
 var kills := 0
 var _spawn_timer := 0.0
+var skill_panel: SkillPanel
+var _popup_stack := 0
+var _popup_time := -1000
+
+## R でやり直してもスキル値は持ち越す(セーブ機能ができるまでの仮)
+static var _carried_skills := {}
 
 
 func _ready() -> void:
@@ -22,6 +28,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	_on_player_hp_changed(player.hp, player.max_hp)
 	message_label.text = ""
+	_setup_skills()
 	_update_info()
 	for i in 3:
 		_spawn_enemy()
@@ -29,6 +36,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	if Input.is_action_just_pressed("restart"):
+		_carried_skills = player.skills.to_dict()
 		get_tree().reload_current_scene()
 		return
 	if player.is_dead():
@@ -101,7 +109,41 @@ func _on_enemy_killed() -> void:
 
 
 func _update_info() -> void:
-	info_label.text = "倒した数: %d\n移動: WASD / 矢印   攻撃: 左クリック / スペース   やり直し: R" % kills
+	var sk := player.skills
+	info_label.text = "倒した数: %d   剣 %.1f   スキル合計 %.1f / %.0f\n移動: WASD / 矢印   攻撃: 左クリック / スペース   スキル画面: K   やり直し: R" % [
+		kills, sk.get_value("sword"), sk.get_total(), sk.get_total_cap()]
+
+
+func _setup_skills() -> void:
+	player.skills.load_dict(_carried_skills)
+	player.skills.value_changed.connect(_on_skill_changed)
+	skill_panel = SkillPanel.new()
+	$HUD.add_child(skill_panel)
+	skill_panel.setup(player.skills)
+
+
+func _on_skill_changed(id: String, _value: float, delta: float) -> void:
+	_update_info()
+	if delta == 0.0 or skill_panel.visible:
+		return
+	# プレイヤーの頭上に「剣 +0.5」のように表示
+	var label := Label.new()
+	label.text = "%s %+.1f" % [player.skills.get_name(id), delta]
+	label.add_theme_color_override("font_color", Color(0.5, 1, 1) if delta > 0 else Color(1, 0.5, 0.5))
+	label.add_theme_constant_override("outline_size", 4)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	# 同時に複数出ても重ならないよう、少しずつ上にずらす
+	var now := Time.get_ticks_msec()
+	_popup_stack = _popup_stack + 1 if now - _popup_time < 400 else 0
+	_popup_time = now
+	label.position = player.global_position + Vector2(-24, -50.0 - _popup_stack * 20.0)
+	label.z_index = 10
+	add_child(label)
+	var tw := label.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(label, "position:y", label.position.y - 30.0, 1.0)
+	tw.tween_property(label, "modulate:a", 0.0, 1.0)
+	tw.chain().tween_callback(label.queue_free)
 
 
 func _on_player_died() -> void:

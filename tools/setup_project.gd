@@ -21,6 +21,7 @@ func _init() -> void:
 		"move_down": [_key(KEY_S), _key(KEY_DOWN)],
 		"attack": [_mouse(MOUSE_BUTTON_LEFT), _key(KEY_SPACE)],
 		"restart": [_key(KEY_R)],
+		"toggle_skills": [_key(KEY_K)],
 	}
 	for a in actions:
 		ProjectSettings.set_setting("input/" + a, {"deadzone": 0.2, "events": actions[a]})

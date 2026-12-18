@@ -1,0 +1,19 @@
+{
+	"rules": {
+		"total_cap": 700.0,
+		"skill_max": 100.0,
+		"gain_step": 0.1,
+		"base_chance": 1.0,
+		"min_chance": 0.05
+	},
+	"skills": [
+		{ "id": "sword",        "name": "剣",       "category": "weapon",  "growth": 5.0 },
+		{ "id": "bow",          "name": "弓",       "category": "weapon",  "growth": 1.0 },
+		{ "id": "staff",        "name": "杖",       "category": "weapon",  "growth": 1.0 },
+		{ "id": "attack_magic", "name": "攻撃魔法", "category": "magic",   "growth": 1.0 },
+		{ "id": "heal_magic",   "name": "回復魔法", "category": "magic",   "growth": 1.0 },
+		{ "id": "shield",       "name": "盾",       "category": "defense", "growth": 1.0 },
+		{ "id": "evasion",      "name": "回避",     "category": "defense", "growth": 3.0 },
+		{ "id": "gathering",    "name": "採取",     "category": "life",    "growth": 1.0 }
+	]
+}
