@@ -7,13 +7,17 @@ signal died
 
 @export var speed := 220.0
 @export var max_hp := 100
-@export var attack_damage := 10
+@export var attack_damage := 10          # 剣スキル0のときのダメージ
 @export var attack_range := 64.0          # 攻撃が届く距離
 @export var attack_arc_deg := 100.0       # 攻撃の扇の角度
 @export var attack_cooldown := 0.35       # 秒
 @export var invincible_time := 0.6        # 被弾後の無敵時間
 
 const RADIUS := 14.0
+const SKILLS_PATH := "res://data/skills.json"
+
+## このキャラのスキル値(ロジック本体は SkillSet)
+var skills: SkillSet = SkillSet.load_file(SKILLS_PATH)
 
 var hp := max_hp
 var facing := Vector2.RIGHT
@@ -56,6 +60,8 @@ func _physics_process(delta: float) -> void:
 func _attack() -> void:
 	_attack_timer = attack_cooldown
 	_swing_timer = 0.12
+	var damage := CombatFormulas.melee_damage(attack_damage, skills.get_value("sword"))
+	var hit_any := false
 	var half_arc := deg_to_rad(attack_arc_deg) * 0.5
 	for node in get_tree().get_nodes_in_group("enemy"):
 		var enemy := node as Enemy
@@ -65,7 +71,11 @@ func _attack() -> void:
 			continue
 		if absf(facing.angle_to(to_enemy)) > half_arc and to_enemy.length() > RADIUS + enemy.RADIUS:
 			continue
-		enemy.take_damage(attack_damage, to_enemy.normalized())
+		enemy.take_damage(damage, to_enemy.normalized())
+		hit_any = true
+	# 空振りでは上がらない(敵に当てたときだけ剣スキルが伸びる)
+	if hit_any:
+		skills.use_skill("sword")
 
 
 func take_damage(amount: int) -> void:
